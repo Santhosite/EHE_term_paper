@@ -50,3 +50,5 @@ rsconnect/
 
 #data
 TUS2024
+01_data_raw
+02_data_clean
