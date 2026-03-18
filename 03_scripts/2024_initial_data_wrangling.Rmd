@@ -1,0 +1,37 @@
+---
+title: "Effects of Covid on reading for leisure EHE"
+author: "Santhosh"
+date: "2026-03-16"
+output: html_document
+---
+
+Cleaning dataset: #1.upload #2.pad values #3.create common id national level
+
+```{r, include=FALSE}
+#uploading necessary packages:
+library(tidyverse)
+library(here)
+
+
+```
+
+```{r, cache= TRUE}
+#uploading the dataset
+#uploading the household data
+tus24HH <- read_delim(
+  here("01_data_raw","TUS2024","tus106HH.txt"),
+  delim= "\t",
+  col_names=F,
+  col_types=cols(.default = col_character())
+)
+
+
+```
+
+```{r}
+names(tus24HH)
+str(tus24HH)
+head(tus24HH,13)
+
+```
+
