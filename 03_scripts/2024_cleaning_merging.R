@@ -426,15 +426,15 @@ saveRDS(main,"main.rds")
 saveRDS(master_data,"master_data.rds")
 saveRDS(master2,"master2")
 
-data_pro <- readRDS(here("GitHub","EHE_term_paper","01_data_raw","TUS2024","data_pro.rds"))
+data_pro <- readRDS(here("01_data_raw","TUS2024","data_pro.rds"))
 
-data_pro1 <- readRDS(here("GitHub","EHE_term_paper","01_data_raw","TUS2024","data_pro1.rds"))
+data_pro1 <- readRDS(here("01_data_raw","TUS2024","data_pro1.rds"))
 
-main <- readRDS(here("GitHub","EHE_term_paper","01_data_raw","TUS2024","main.rds"))
+main <- readRDS(here("01_data_raw","TUS2024","main.rds"))
 
-master_data <- readRDS(here("GitHub","EHE_term_paper","01_data_raw","TUS2024","master_data.rds"))
+master_data <- readRDS(here("01_data_raw","TUS2024","master_data.rds"))
 
-master2 <- readRDS(here("GitHub","EHE_term_paper","01_data_raw","TUS2024","master2"))
+master2 <- readRDS(here("01_data_raw","TUS2024","master2"))
 
 #merging data_pro1 and data_pro2
 

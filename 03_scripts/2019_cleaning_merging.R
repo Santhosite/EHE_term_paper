@@ -455,3 +455,5 @@ final_19 <- B5346 %>% select(
 
 # saving the dataset
 saveRDS(final_19,here("02_data_clean","final_19.rds"))
+final_19 <-  readRDS(here("02_data_clean","final_19.rds"))
+
