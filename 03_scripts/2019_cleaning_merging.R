@@ -457,3 +457,8 @@ final_19 <- B5346 %>% select(
 saveRDS(final_19,here("02_data_clean","final_19.rds"))
 final_19 <-  readRDS(here("02_data_clean","final_19.rds"))
 
+
+# removing the supplimentary datasets -------------------------------------
+
+rm(list= c("B3_1", "B4_1","B53","B534","B5346",
+              "block3","block4","block5","block6"))

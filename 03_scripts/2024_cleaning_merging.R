@@ -445,6 +445,9 @@ any(duplicated(data_pro2$perid))
 
 data_24 <- left_join(data_pro2, data_pro1, by="perid")
 names(data_24)
+str(data_24)
+
+
 sum(is.na(data_24))
 colSums(is.na(data_24))
 
