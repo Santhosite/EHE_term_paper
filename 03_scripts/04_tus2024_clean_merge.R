@@ -1,16 +1,26 @@
-#Cleaning dataset:
-
-#setting working directory:
-getwd()
-
+# =============================================================================
+# 04_tus2024_clean_merge.R
+# Purpose : Read the Time Use Survey 2024 unit-level files, build IDs and weights,
+#           create the reading-for-leisure outcomes, merge household and person
+#           data, and recode variables into labelled factors.
+# Inputs  : 01_data_raw/TUS2024/tus106HH.txt   household file
+#           01_data_raw/TUS2024/tus106PER.txt  person x activity-slot file
+# Output  : 02_data_clean/final_24.rds  (one row per respondent)
+#
+# Outcomes (activity code 841 = reading for leisure):
+#   reads_any   = 1 if the person did any reading for leisure on the diary day
+#   reads_major = 1 if it was the major activity in at least one slot
+#   reads_total = total minutes in slots that include reading for leisure
+# Weight: final_weight = multiplier / (nsc * 100)
+# =============================================================================
 
 #uploading necessary packages:
 library(tidyverse)
 library(here)
 
 
-#uploading the dataset
-#uploading the household data
+# ---- Household file (one row per household) -----------------------------------
+# No header row; all columns read as text to keep leading zeros in codes.
 tus24HH <- read_delim(
   here("01_data_raw","TUS2024","tus106HH.txt"),
   delim= "\t",
@@ -100,7 +110,7 @@ data01 <- data01 %>% select(
 )
 
 rm("tus24HH")
-#uploading the individual level dataset
+# ---- Person file (one row per person x activity slot) ------------------------
 
 per24 <- read_delim(here("01_data_raw","TUS2024","tus106PER.txt"),
                     delim = "\t",
@@ -204,19 +214,14 @@ rm("per24")
 dim(data02)
 dim(data01)
 
+# Number of activity slots coded as reading for leisure
 nrow(data02[data02$activity_code_3digit == 841,"activity_code_3digit"])
-
-
-# filtering for reading for leisure ---------------------------------------
-
-# data02 <- data02 %>% filter(  #collecting reading for leisure
-#   activity_code_3digit == 841) 
 
 any(duplicated(data02$perid)) #there are duplicates in perid
 
 #creating dependent variables-----------------------------------------------
 
-#converting hours into minutes
+# Slot start/end times are "HH:MM"; convert to minutes since midnight
 data02 <- data02 %>% separate(
   col=time_end, into = c("end_hr","end_min"), sep=":", remove=F
 ) %>% mutate( end_hr = as.numeric(end_hr),
@@ -293,11 +298,12 @@ rm(list=c("data","data01","data02","reading_summary"))
 
 names(master_data)
 
-#each row is indeed a single person
+# Keep one row per person (the data are still one row per activity slot;
+# person-level variables are the same on every row, so the first row is kept)
 master2 <- master_data[!duplicated(master_data$perid),]
 
-# structuring master2 data and setting data type
-#for fise
+# ---- Recode into labelled factors -------------------------------------------
+# Part 1: identifiers and demographics
 
 data_pro1 <- master2 %>% 
   mutate(
@@ -338,8 +344,8 @@ data_pro1 <- master2 %>%
   )
 
 
-# for master variables from 10 till end
-# mutate keeps the other columns from the piped dataset
+# Part 2: activity status, diary day, outcomes and household variables
+# (.keep = "none" keeps only the variables created in this mutate)
 
 data_pro2 <- master2 %>% ungroup() %>% 
   mutate(
@@ -438,27 +444,14 @@ data_pro2 <- master2 %>% ungroup() %>%
     .keep = "none" )
          
 
-#uploadiing 17/03/2026
-saveRDS(data_pro,"data_pro.rds")
-saveRDS(data_pro1,"data_pro1.rds")
-saveRDS(main,"main.rds")
-saveRDS(master_data,"master_data.rds")
-saveRDS(master2,"master2")
-saveRDS(data_pro2, "data_pro2")
+# NOTE: the original version saved intermediate objects (data_pro1, data_pro2,
+# main, master_data, master2) to the project root (those files have since been
+# removed from the repository) and then re-read them from
+# 01_data_raw/TUS2024/. That step was removed because it referred to an object
+# that did not exist (data_pro) and used two different folders. The objects are
+# already in memory, so the script continues directly.
 
-data_pro <- readRDS(here("01_data_raw","TUS2024","data_pro.rds"))
-
-data_pro1 <- readRDS(here("01_data_raw","TUS2024","data_pro1.rds"))
-
-main <- readRDS(here("01_data_raw","TUS2024","main.rds"))
-
-master_data <- readRDS(here("01_data_raw","TUS2024","master_data.rds"))
-
-master2 <- readRDS(here("01_data_raw","TUS2024","master2"))
-
-data_pro2 <- readRDS(here("01_data_raw","TUS2024","data_pro2.rds"))
-
-#merging data_pro1 and data_pro2
+# ---- Merge the two recoded parts ---------------------------------------------
 
 dim(data_pro1)
 dim(data_pro2)
@@ -475,8 +468,6 @@ str(data_24)
 
 sum(is.na(data_24))
 colSums(is.na(data_24))
-
-data_24_copy <- data_24
 
 # final TUS 2024 data -----------------------------------------------------
 

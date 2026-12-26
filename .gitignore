@@ -48,7 +48,9 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
-#data
+# data: TUS microdata is downloaded from MoSPI (see 01_data_raw/README.md)
 TUS2024
-01_data_raw
-02_data_clean
+01_data_raw/*
+!01_data_raw/README.md
+02_data_clean/*
+!02_data_clean/.gitkeep

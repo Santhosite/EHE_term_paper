@@ -1,3 +1,14 @@
+# =============================================================================
+# 03_tus2019_structure.R
+# Purpose : Recode TUS 2019 variables into labelled factors so that they match
+#           the TUS 2024 data (same names, levels and order), ready for pooling.
+# Inputs  : 02_data_clean/tus19_with_reading_time.rds  (from 02)
+#           02_data_clean/final_24.rds                 (from 04, used only to
+#                                                       compare column names)
+# Output  : 02_data_clean/final_19.rds
+# Run 04_tus2024_clean_merge.R before this script (00_master.R does this).
+# =============================================================================
+
 
 # setup-------------------------------------------------------------------------
 
@@ -7,7 +18,7 @@ library(here)
 
 # loading dataset ---------------------------------------------------------
 
-final_19 <- readRDS(here("02_data_clean","final_19.rds"))
+final_19 <- readRDS(here("02_data_clean","tus19_with_reading_time.rds"))
 final_24 <- readRDS(here("02_data_clean","final_24.rds"))
 
 names(final_19)
@@ -16,7 +27,8 @@ names(final_24)
 colSums(is.na(final_19))
 
 
-# TUS 2024 some modifications ---------------------------------------------
+# TUS 2024: rename and select so the columns can be compared with 2019 -----------
+# (this modified final_24 is NOT saved; final_24.rds on disk is unchanged)
 
 final_24 <- final_24 %>% rename( person_id= perid)
 names(final_24)
@@ -34,7 +46,7 @@ final_24 <- final_24 %>% select(
   hh_size, religion, social_group, monthly_exp, land_class,
   # Housing/Infrastructure
   cooking_fuel_type, lighting_source, washing_method, 
-  dwelling_unit, -dwelling_structure, sweeping_type, special_care,
+  dwelling_unit, -dwelling_structure,  # (a minus inside select() drops a column) sweeping_type, special_care,
   # Survey Info
   day_type, is_weekend, -is_mult_activity, 
   sector, district_id, nss_region, district, final_weight
@@ -142,6 +154,8 @@ dum <- final_19 %>% mutate(
                              "Labor-Intensive (Manual)" = "2",
                              "Outsourced (Paid Service)" = "3" ),
   
+  # ⚠ TO VERIFY: dwelling_unit is built from dwelling_structure here, while in
+  #   2024 it comes from a separate dwelling_unit question. Check the 2019 layout.
   dwelling_unit = factor(dwelling_structure,levels=c('1','2','3','9'),
                          labels=c("owned",'hired','no_unit',"others")),
   
@@ -153,7 +167,8 @@ dum <- final_19 %>% mutate(
   
   multiplier = as.numeric(mulltiplier),
   
-  final_weight = multiplier/ ( nsc * 100), #multiplier
+  # Final survey weight, same formula as for 2024: multiplier / (nsc * 100)
+  final_weight = multiplier/ ( nsc * 100),
   
   .keep = "none" )
 
@@ -186,7 +201,7 @@ dum <- dum %>%
   )
 
 final_19 <- dum
-saveRDS(final_19, here("02_data_clean","final_19.rds"))
+saveRDS(final_19, here("02_data_clean","final_19.rds"))   # final TUS 2019 data
 
 colSums(is.na(final_19))
 dim(na.omit(dum))

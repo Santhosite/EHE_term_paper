@@ -1,9 +1,25 @@
+# =============================================================================
+# 01_tus2019_import_merge.R
+# Purpose : Read the Time Use Survey 2019 (NSS, Jan-Dec 2019) unit-level files,
+#           build person and household IDs, create the reading-for-leisure
+#           outcomes, and merge person, household and diary information.
+# Inputs  : 01_data_raw/TUS2019/  (see 01_data_raw/README.md)
+#             LEVEL - 02 (Block 3).txt  person characteristics
+#             LEVEL - 03 (Block 4).txt  household characteristics
+#             LEVEL - 04 (Block 5).txt  diary day information (one row per respondent)
+#             LEVEL - 05 (Block 6).txt  time-use diary (one row per activity slot)
+# Output  : 02_data_clean/tus19_merged.rds  (one row per respondent aged 6+)
+#
+# Activity code 841 = "reading for leisure" (ICATUS 2016, as used in TUS).
+# All columns are read as text so that codes keep their leading zeros.
+# =============================================================================
+
 #setup
 
 library(tidyverse)
 library(here)
 
-#importing level1 raw dataset:
+# ---- Block 3: person characteristics ----
 block3 <- read_delim(file= here("01_data_raw","TUS2019","LEVEL - 02 (Block 3).txt"),
                      delim = "\t",
                      col_names = F,
@@ -13,7 +29,7 @@ dim(block3)
 str(block3)
 names(block3)
 
-#naming columns
+# Column names follow the TUS 2019 data layout for this level
 
 names(block3) <- c(
   "sched_id",
@@ -43,7 +59,7 @@ names(block3) <- c(
   
 )
 
-#creating person_id
+# Person ID = household identifiers + person serial number
 
 block3 <- block3 %>% mutate(
   person_id = paste0(year,
@@ -60,7 +76,7 @@ block3 <- block3 %>% mutate(
   )
 )
 
-#creating hhid
+# Household ID = all sample identifiers down to household number
 block3 <- block3 %>% mutate(
   hhid = paste0(year,
                      fsu_no,
@@ -98,7 +114,7 @@ block3 <- block3 %>% select(person_id,
 any(duplicated(block3$person_id))
 any(duplicated(block3$hhid))
 
-#uploading and cleaning block 4
+# ---- Block 4: household characteristics (one row per household) ----
 
 block4 <- read_delim(file= here("01_data_raw","TUS2019","LEVEL - 03 (Block 4).txt"),
                     delim="\t",
@@ -189,7 +205,7 @@ block4 <- block4 %>% select(
   
 )
 
-#uploading block5 
+# ---- Block 5: diary day of each respondent ----
 
 block5 <- read_delim(file= here("01_data_raw","TUS2019","LEVEL - 04 (Block 5).txt"),
                      delim = "\t",
@@ -221,7 +237,7 @@ names(block5) <- c(
   "response_code",
   
   "nsc",
-  "mulltiplier"
+  "mulltiplier"   # (sic) spelling kept; used under this name in 03_tus2019_structure.R
   
 )
 
@@ -284,7 +300,7 @@ block5 <- block5 %>% select(
   mulltiplier
 )
 
-# uploading block6
+# ---- Block 6: time-use diary, one row per activity in a 30-minute slot ----
 
 block6 <- read_delim(file = here("01_data_raw","TUS2019","LEVEL - 05 (Block 6).txt"),
                      delim = '\t',
@@ -369,7 +385,10 @@ block6 <- block6 %>% mutate(
 length(unique(block6$hhid))
 any(duplicated(block6$hhid))
 
-#creating dummy variable
+# Outcomes per respondent:
+#   reads_any   = 1 if any diary activity is 841 (reading for leisure)
+#   reads_major = 1 if reading for leisure was the MAJOR activity in any slot
+# (minutes spent reading, reads_total, is added in 02_tus2019_add_reading_time.R)
 reading_summary <- block6 %>% group_by(person_id) %>% 
   summarise( 
     reads_any= if_else(any(activity_code_3digit ==841),1,0),
@@ -395,7 +414,7 @@ block6 <- block6 %>% select(
 # block3r <- left_join(block3, reading_summary, by= "person_id")
 # block3r5 <- left_join(block3r, block5, by="person_id")
 
-#merging 
+# ---- Merge: diary-day respondents (B5) + person (B3) + household (B4) + outcomes ----
 
 B3_1 <-  block3 %>% select(person_id,
                            hhid,
@@ -453,9 +472,10 @@ final_19 <- B5346 %>% select(
   nsc, mulltiplier
 )
 
-# saving the dataset
-saveRDS(final_19,here("02_data_clean","final_19.rds"))
-final_19 <-  readRDS(here("02_data_clean","final_19.rds"))
+# ---- Save ----
+# (Saved as tus19_merged.rds, not final_19.rds, so that scripts 02 and 03 do not
+#  overwrite their own input and the pipeline can be re-run.)
+saveRDS(final_19, here("02_data_clean", "tus19_merged.rds"))
 
 
 # removing the supplimentary datasets -------------------------------------

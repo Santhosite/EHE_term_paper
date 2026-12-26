@@ -1,3 +1,17 @@
+# =============================================================================
+# 02_tus2019_add_reading_time.R
+# Purpose : Add minutes spent reading for leisure (reads_total) to the TUS 2019
+#           data. Uses the Level-5 (time-use diary) file as split into three CSV
+#           parts by OpenCity, which includes the time of each slot.
+# Inputs  : 01_data_raw/leve5_parts_csv/TUS106_L05_1.csv ... _3.csv
+#           02_data_clean/tus19_merged.rds   (from 01_tus2019_import_merge.R)
+# Output  : 02_data_clean/tus19_with_reading_time.rds
+#
+# ⚠ TO VERIFY: person_id here also includes `state`, while person_id in
+#   01_tus2019_import_merge.R does not. If the two formats differ, the join
+#   below will leave reads_total missing. Check the share of NAs printed below.
+# =============================================================================
+
 
 # setup -------------------------------------------------------------------
 
@@ -7,15 +21,17 @@ library(here)
 
 # upload level 5 data -------------------------------------------------------------
 
-part1 <- read_csv("01_data_raw/leve5_parts_csv/TUS106_L05_1.csv", 
+final_19 <- readRDS(here("02_data_clean", "tus19_merged.rds"))
+
+part1 <- read_csv(here("01_data_raw", "leve5_parts_csv", "TUS106_L05_1.csv"), 
                   col_types = cols(.default = col_character()), 
                   na = "NA")
 
-part2 <- read_csv("01_data_raw/leve5_parts_csv/TUS106_L05_2.csv", 
+part2 <- read_csv(here("01_data_raw", "leve5_parts_csv", "TUS106_L05_2.csv"), 
                   col_types = cols(.default = col_character()), 
                   na = "NA")
 
-part3 <- read_csv("01_data_raw/leve5_parts_csv/TUS106_L05_3.csv", 
+part3 <- read_csv(here("01_data_raw", "leve5_parts_csv", "TUS106_L05_3.csv"), 
                   col_types = cols(.default = col_character()), 
                   na = "NA")
 
@@ -105,7 +121,7 @@ any(duplicated(lev5$hhid))
 
 # Dependent variable creation ---------------------------------------------
 
-#converting hours into minutes
+# Slot start/end times are "HH:MM"; convert to minutes since midnight
 lev5 <- lev5 %>% separate(
   col=time_end, into = c("end_hr","end_min"), sep=":", remove=F
 ) %>% mutate( end_hr = as.numeric(end_hr),
@@ -149,20 +165,14 @@ any(duplicated(read_lev$person_id))
 # merging -----------------------------------------------------------------
 
 
-read <- left_join(read_lev, reading_summary, by = "person_id")
-read_data <- data.frame(read)
+# Add only reads_total; reads_any and reads_major already come from script 01.
+# (The original version also joined `reading_summary` from script 01 here to
+#  compare the two; that object only existed in memory, so it is dropped.)
+final_19 <- left_join(final_19, select(read_lev, person_id, reads_total), by = "person_id")
 
-head(read_data)
-
-read_merge <- merge(read_lev, reading_summary, by = "person_id")
-
-final_19 <- left_join(final_19, read, by="person_id")
-
-
-# creating state column  --------------------------------------------------
+cat("Share of respondents with missing reads_total:",
+    round(mean(is.na(final_19$reads_total)), 3), "\n")
 
 
 # saving dataset ----------------------------------------------------------
-saveRDS(final_19,here("02_data_clean","final_19.rds"))
-
-final_19 <-  readRDS(here("02_data_clean","final_19.rds"))
+saveRDS(final_19, here("02_data_clean", "tus19_with_reading_time.rds"))
